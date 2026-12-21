@@ -530,21 +530,7 @@ def png_to_svg(
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
-        vtracer.convert_image_to_svg_py(
-            str(in_path),
-            str(out_path),
-            colormode=opts.color_mode,
-            hierarchical=opts.hierarchical,
-            mode=opts.mode,
-            filter_speckle=opts.filter_speckle,
-            color_precision=opts.color_precision,
-            layer_difference=opts.layer_difference,
-            corner_threshold=opts.corner_threshold,
-            length_threshold=opts.length_threshold,
-            max_iterations=opts.max_iterations,
-            splice_threshold=opts.splice_threshold,
-            path_precision=opts.path_precision,
-        )
+        _trace_file(in_path, out_path, opts)
         svg = out_path.read_text(encoding="utf-8")
     finally:
         in_path.unlink(missing_ok=True)
@@ -552,6 +538,26 @@ def png_to_svg(
             out_path.unlink(missing_ok=True)
 
     return svg
+
+
+def _trace_file(in_path: Path, out_path: Path, opts: VectorOptions) -> None:
+    params = dict(
+        hierarchical=opts.hierarchical,
+        mode=opts.mode,
+        filter_speckle=opts.filter_speckle,
+        color_precision=opts.color_precision,
+        layer_difference=opts.layer_difference,
+        corner_threshold=opts.corner_threshold,
+        length_threshold=opts.length_threshold,
+        max_iterations=opts.max_iterations,
+        splice_threshold=opts.splice_threshold,
+        path_precision=opts.path_precision,
+    )
+    # vtracer < 1.0 exposes convert_image_to_svg_py; 1.0 replaced it with Config + convert_file.
+    if hasattr(vtracer, "convert_image_to_svg_py"):
+        vtracer.convert_image_to_svg_py(str(in_path), str(out_path), colormode=opts.color_mode, **params)
+    else:
+        vtracer.convert_file(str(in_path), str(out_path), vtracer.Config(clustering=opts.color_mode, **params))
 
 
 def _rgb_to_hex(rgb: tuple[int, int, int]) -> str:
